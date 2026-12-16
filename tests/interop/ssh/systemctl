@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+test "$1" = --user
+test "$3" = fabric-rs.service
+case "$2" in
+    show) cat "$HOME/pid" ;;
+    restart)
+        # The remote shell owns the upgrade lock across this call.
+        test ! -e /proc/self/fd/9
+        if test -e "$HOME/fail"; then
+            rm "$HOME/fail"
+            exit 1
+        fi
+        touch "$HOME/restart"
+        while test -e "$HOME/restart"; do sleep 0.1; done ;;
+    *) exit 2 ;;
+esac

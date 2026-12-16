@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if [ "$1" = remove ] && [ -d /run/systemd/system ] &&
+   systemctl show -p ExecStart --value fabric-rs.service | grep -Fq 'path=/usr/bin/fabric-rs ;'; then
+    deb-systemd-invoke stop fabric-rs.service
+fi

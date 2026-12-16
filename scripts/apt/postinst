@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+# A fresh CLI install must not touch a separately installed daemon.
+if [ "$1" = configure ] && [ -n "${2:-}" ] && [ -d /run/systemd/system ] &&
+   systemctl show -p ExecStart --value fabric-rs.service | grep -Fq 'path=/usr/bin/fabric-rs ;'; then
+    deb-systemd-invoke try-restart fabric-rs.service
+fi
