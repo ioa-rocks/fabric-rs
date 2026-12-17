@@ -5,7 +5,8 @@ Experimental Rust implementation of Fabric using rust-libp2p. The
 See [From the Go CLI to Rust](docs/go-cli.md) for command equivalents
 and ways to try Rust alongside an existing installation.
 
-For a new installation, [create a native circle](docs/circles.md),
+Start with the [Linux installation guide](#install-on-linux).
+Then [create a native circle](docs/circles.md),
 admit a second device and run both with `up`. The walkthrough uses
 loopback addresses and no privileged networking. One device can
 [participate in several circles](docs/circles.md#use-several-circles).
@@ -32,20 +33,102 @@ passive and confirmation is asynchronous.
 two local journals through a lost acknowledgment and test independent
 Astral and Vault adapters.
 
-## Build from source
+## Install on Linux
 
-On Linux with a current stable Rust toolchain, build the CLI and run the
-workspace tests from the repository root.
+The same `fabric-rs` executable runs the node and the CLI. Choose one
+installation method.
+
+- **Source** gives you the current checkout, including Astral boards and
+  per-circle participation settings. Use the installer below or
+  [install the binary manually](#manual-binary-install).
+- **[Signed APT package](#install-with-apt)** skips compilation on
+  supported Ubuntu amd64 machines. The `0.1.0-3` canary predates those
+  features.
+- If you **already run a service**, follow the [service guide](docs/services.md)
+  for your installation.
+  A user copy can take precedence over a system binary on your PATH.
+
+### Build from source
+
+Use a current [stable Rust toolchain](https://www.rust-lang.org/tools/install)
+with Cargo. The source build was tested with Rust 1.93.1. On Ubuntu,
+install the native build tools first.
 
 ```sh
-cargo build --locked
-cargo test --locked --workspace
-./target/debug/fabric-rs --version
+sudo apt update
+sudo apt install git build-essential pkg-config cmake perl
 ```
 
-The source tree includes features newer than the packaged canary, including
-Astral boards and per-circle participation settings. Use a disposable
-workspace for experiments. Keep existing Go and Rust data separate.
+### Install for your user
+
+Run the installer as your normal user, without sudo.
+
+```sh
+git clone https://github.com/ioa-rocks/fabric-rs.git
+cd fabric-rs
+./install.sh
+"$HOME/.local/bin/fabric-rs" --version
+```
+
+The installer builds a release using the pinned dependencies in
+`Cargo.lock` and installs it at
+`~/.local/bin/fabric-rs`. It leaves services, keys, workspaces, networking
+and Go Fabric unchanged. To use the short command in this shell, run
+`export PATH="$HOME/.local/bin:$PATH"` and check `command -v fabric-rs`.
+
+**Update** from the same checkout with `git pull --ff-only && ./install.sh`.
+Back up your workspace before upgrading. Restart any foreground node
+yourself to pick up the new binary.
+
+**Uninstall** by stopping the foreground process and running
+`./install.sh --uninstall`. Only the executable and its checksum receipt
+are removed. The installer refuses an unrelated binary, a changed file
+or an existing Fabric user unit in the standard systemd user directory.
+
+### Manual binary install
+
+For a manual install, clone the repository as above and skip `./install.sh`.
+Run these commands from the repository root with a free destination.
+The `install` command replaces an existing file.
+
+```sh
+cargo build --release --locked --bin fabric-rs
+install -Dm755 target/release/fabric-rs "$HOME/.local/bin/fabric-rs"
+"$HOME/.local/bin/fabric-rs" --version
+```
+
+To uninstall a manual copy, stop the node and remove that executable.
+Keep the workspace if you plan to reuse its identity.
+
+### First run
+
+Try a new circle on loopback without changing the host's routes or DNS.
+Choose a temporary owner passphrase when prompted. The printed directory
+contains the test keys. The examples use the per-user binary. For APT,
+substitute `/usr/bin/fabric-rs` in both terminals.
+
+```sh
+bin="$HOME/.local/bin/fabric-rs"
+workspace=$(mktemp -d)
+echo "$workspace"
+"$bin" circle init --state "$workspace" --name lab --device desk \
+    --listen /ip4/127.0.0.1/tcp/0
+"$bin" up --state "$workspace" --no-tun
+```
+
+In another terminal, substitute the printed directory and use the same
+binary to check the node.
+
+```sh
+"$HOME/.local/bin/fabric-rs" status --state /path/to/printed/directory
+```
+
+Press **Ctrl+C** in the first terminal to stop it. Remove the temporary
+directory when finished. For a real device, use a persistent private
+workspace outside any Go state. Follow the [circle walkthrough](docs/circles.md)
+to enroll devices or [join through a gate](docs/gates.md#admit-an-applicant).
+For automatic startup, see [systemd setup](docs/services.md). The user
+service disables TUN. The system service can run the overlay and DNS.
 
 ## Install with APT
 
@@ -91,9 +174,9 @@ See the [APT guide](docs/apt.md) for service migration and automatic updates.
 
 ## Desktop client
 
-The sibling [Fabric Desktop](https://github.com/ioa-rocks/fabric-gtk) repository contains the optional GTK 4 app.
-Run `../fabric-gtk/target/debug/fabric-gtk --state "$workspace"` against
-a running native workspace. The app and node run as the same user.
+[Install Fabric Desktop](https://github.com/ioa-rocks/fabric-gtk#install-on-linux)
+for an optional GTK 4 window and panel indicator. Run
+`~/.local/bin/fabric-gtk --state "$workspace"` as the user running the node.
 The [local client crate](crates/fabric-client/src/lib.rs) queries Fabric,
 Vault and Astral over the existing Unix sockets. It shares the framed
 Fabric control protocol with the CLI and has no GTK or libp2p dependency.
@@ -365,7 +448,9 @@ list of trusted PeerIds. Anyone who controls that list controls membership.
 ```sh
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked --all-targets
+cargo test --locked --workspace --all-targets
+# Release installer and a disposable loopback workspace
+./tests/install.sh
 # Optional, with Go and a sibling ../fabric checkout
 tests/interop/run.sh
 # Temporary user install and unit previews with systemd-analyze and FUSE

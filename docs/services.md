@@ -35,6 +35,12 @@ overlay routes before startup.
 
 ## User service
 
+The [standalone installer](../README.md#install-for-your-user) and the
+user unit use the same binary path. If you used `./install.sh`, stop the
+foreground node and run `./install.sh --uninstall` before installing the
+user unit. Keep the release build in `target/release` for the commands
+below. Once the unit is installed, use the service installer for updates.
+
 The default installer writes `~/.local/bin/fabric-rs` and a unit under
 `$XDG_CONFIG_HOME/systemd/user` (normally `~/.config/systemd/user`).
 It always passes `--no-tun`. This leaves networking on the shared host
