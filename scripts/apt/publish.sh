@@ -15,15 +15,24 @@ shift 3
 tmp=$(mktemp -d -- "${out}.XXXXXXXX")
 trap 'if [[ -d $tmp ]]; then rm -r -- "$tmp"; fi' EXIT
 mkdir -p "$tmp/pool/main"
+has_node=0
 for deb in "$@"; do
-    [[ $(dpkg-deb -f "$deb" Package) == fabric-rs ]]
+    package=$(dpkg-deb -f "$deb" Package)
+    case $package in
+        fabric-rs) has_node=1 ;;
+        fabric-gtk)
+            [[ $suite == fabric-canary || $suite == fabric-lab ]] ||
+                { echo "Desktop packages belong in the canary or lab only" >&2; exit 1; } ;;
+        *) echo "Unsupported package $package" >&2; exit 1 ;;
+    esac
     arch=$(dpkg-deb -f "$deb" Architecture)
     version=$(dpkg-deb -f "$deb" Version)
     [[ $arch =~ ^[a-z0-9]+$ && $version =~ ^[0-9][a-zA-Z0-9.+~-]*$ ]]
-    file="$tmp/pool/main/fabric-rs_${version}_$arch.deb"
-    [[ ! -e $file ]] || { echo "Duplicate $version/$arch" >&2; exit 1; }
+    file="$tmp/pool/main/${package}_${version}_$arch.deb"
+    [[ ! -e $file ]] || { echo "Duplicate $package $version/$arch" >&2; exit 1; }
     install -m 0644 "$deb" "$file"
 done
+(( has_node )) || { echo "Include the node package in every snapshot" >&2; exit 1; }
 (
     cd "$tmp"
     dist=dists/$suite

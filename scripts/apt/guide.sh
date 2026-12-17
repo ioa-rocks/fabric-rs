@@ -21,7 +21,8 @@ readme = Path("README.md").read_text()
 block = readme.split("<!-- apt-install -->\n```bash\n")[1].split("\n```\n<!-- /apt-install -->")[0]
 checks = block.split("<<'SUMS'\n")[1].split("\nSUMS\n")[0]
 subprocess.run(["sha256sum", "--strict", "-c", "-"], text=True, input=checks+"\n", cwd=out, check=True)
-template = Path("scripts/apt/guide.html").read_text()
+desktop = readme.split("<!-- apt-desktop -->\n```bash\n")[1].split("\n```\n<!-- /apt-desktop -->")[0]
+template = Path("scripts/apt/guide.html").read_text().replace("@DESKTOP@", escape(desktop))
 (out / "install.html").write_text(template.replace("@INSTALL@", escape(block)))
 PY
 # Use the same lock and snapshot layout as upload.sh. Transfer public files only.

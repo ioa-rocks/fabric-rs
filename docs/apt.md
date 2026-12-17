@@ -20,6 +20,13 @@ repository metadata on refresh. Only the publisher needs the private
 key to sign a new or refreshed suite. Enrolling another client in an
 existing suite requires no release work.
 
+## Optional desktop
+
+On a desktop enrolled in the public canary, use the [desktop commands](../README.md#desktop-client)
+to allow `fabric-gtk` through a separate preference file. The original
+`fabric.pref` stays unchanged. Existing node-only machines retain their
+package restriction. Neither gate suite includes the desktop package.
+
 ## Public canary
 
 The [Fabric archive](https://apt.ioa.rocks/) publishes the experimental
@@ -148,18 +155,26 @@ device and circle keys.
 scripts/apt/build.sh 0.1.0-4
 deb=target/deb/fabric-rs_0.1.0-4_$(dpkg --print-architecture).deb
 dpkg-deb --info "$deb"
-scripts/apt/publish.sh snapshot fabric-canary "$fingerprint" "$deb"
 ```
 
-The last command creates a new local directory. Pass additional package
-paths for older recovery versions and other architectures. Serve
+The publisher creates a complete index. Include every package that should
+remain installable on each refresh. For the public canary, pass both
+the node and the [desktop package](https://github.com/ioa-rocks/fabric-gtk#build-a-debian-package).
+
+```sh
+desktop_deb=../fabric-gtk/target/deb/fabric-gtk_0.1.0-1_$(dpkg --print-architecture).deb
+tests/interop/apt/desktop.sh "$deb" "$desktop_deb"
+scripts/apt/publish.sh new-canary fabric-canary "$fingerprint" "$deb" "$desktop_deb"
+```
+
+Pass additional paths for older versions and other architectures. Serve
 `dists/fabric-canary/`, `pool/` and the public `fabric.gpg` over HTTPS.
 Keep the signing key off the server. Use a consistent snapshot on the
 server and retain old pool files for clients with cached indexes.
 The signed InRelease expires after 14 days. Refresh and sign it before
 expiry even if no package changed.
 
-Promote the same package bytes through separate suites, for example
+Promote the same node package bytes through separate suites, for example
 `fabric-canary`, `fabric-gate-a`, `fabric-gate-b` and `fabric-stable`.
 Each gate should subscribe only to its own suite. Verify that the first
 gate actually upgraded and can relay before advancing the second.
@@ -191,7 +206,7 @@ the full primary fingerprint independently. Refresh each published suite
 separately with the same signing key and a new local directory on each
 run. For a metadata refresh, use that suite's existing package set.
 Reusing the newest canary package for a gate suite promotes it to that gate.
-The following example refreshes a suite containing one package.
+The following example refreshes the canary with both packages.
 
 ```sh
 export GNUPGHOME="$HOME/.local/share/fabric-apt/signing"
@@ -199,7 +214,7 @@ export GPG_TTY="$(tty)"
 fingerprint=$(cat "$HOME/.local/share/fabric-apt/fingerprint")
 suite=fabric-canary
 snapshot=$(mktemp -d)/public
-scripts/apt/publish.sh "$snapshot" "$suite" "$fingerprint" "$deb"
+scripts/apt/publish.sh "$snapshot" "$suite" "$fingerprint" "$deb" "$desktop_deb"
 scripts/apt/upload.sh archive.example.org "$snapshot" "$suite"
 ```
 

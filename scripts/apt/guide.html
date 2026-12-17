@@ -50,6 +50,13 @@ footer{margin:38px auto 26px;color:#546b79;flex-wrap:wrap}
 <p>Before installation, compare the fingerprint below with a copy you trust. The <a href="/fabric.gpg">public key</a> is scoped to the <a href="/dists/fabric.sources">Fabric source</a>. The <a href="/dists/fabric.pref">APT preferences</a> limit packages from this site to <code>fabric-rs</code>.</p>
 <code>D9BA8474D45AAB4228C00065EA50F1956C10C51A</code>
 </details>
+<h2>Optional desktop app</h2>
+<p>On a desktop using the canary above, allow the additional <code>fabric-gtk</code> package and install it. Skip this step on servers. The app leaves the node and its workspace alone.</p>
+<div class="panel">
+<div class="bar">Bash · fabric-gtk <button hidden data-copy="desktop" aria-live="polite">Copy commands</button></div>
+<pre id="desktop" tabindex="0">@DESKTOP@</pre>
+</div>
+<p>Open <strong>Fabric Desktop</strong> from Applications as the user running the node. For a different workspace run <code>/usr/bin/fabric-gtk --state /path/to/workspace</code>. See the <a href="https://github.com/ioa-rocks/fabric-gtk#install-on-linux">desktop guide</a> for updates and removal.</p>
 <h2>Update later</h2>
 <p>APT remembers the public key. Updating a running packaged system service can briefly interrupt its connections. Unattended upgrades require a separate opt-in.</p>
 <div class="panel">

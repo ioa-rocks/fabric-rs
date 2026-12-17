@@ -175,8 +175,28 @@ See the [APT guide](docs/apt.md) for service migration and automatic updates.
 ## Desktop client
 
 [Install Fabric Desktop](https://github.com/ioa-rocks/fabric-gtk#install-on-linux)
-for an optional GTK 4 window and panel indicator. Run
-`~/.local/bin/fabric-gtk --state "$workspace"` as the user running the node.
+for an optional GTK 4 window and panel indicator. On Ubuntu amd64 with
+the public canary configured above, allow the extra package on this
+desktop. The original APT preferences allow only the node.
+
+<!-- apt-desktop -->
+```bash
+sudo tee /etc/apt/preferences.d/fabric-gtk.pref >/dev/null <<'PREF'
+Package: fabric-gtk
+Pin: origin "apt.ioa.rocks"
+Pin-Priority: 500
+PREF
+sudo apt update
+sudo apt install fabric-gtk
+/usr/bin/fabric-gtk --version
+```
+<!-- /apt-desktop -->
+
+Open **Fabric Desktop** from Applications or run
+`/usr/bin/fabric-gtk --state "$workspace"` as the user running the node.
+The GUI uses a separate package and never enables a service. Keep gate
+hosts on their existing channels.
+
 The [local client crate](crates/fabric-client/src/lib.rs) queries Fabric,
 Vault and Astral over the existing Unix sockets. It shares the framed
 Fabric control protocol with the CLI and has no GTK or libp2p dependency.
